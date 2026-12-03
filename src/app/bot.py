@@ -1,22 +1,17 @@
 import logging
 import platform
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton
 from telegram.ext import Updater, CommandHandler, MessageHandler, Filters, CallbackContext, CallbackQueryHandler
 from telegram.update import Update
 
 from constants import BOT_API_KEY, BOT_NAME
-# function to greet the user
-from data.quiz import test_poll
-
-# function to handle the /start command
-from menus import main_menu_keyboard, start_inline_keyboard, game_inline_keyboard, back_inline_keyboard
+from game_setup import QUIZ_CALLBACK, quiz_callback, stop_quiz
+from menus import game_keyboard, main_menu_keyboard
 
 
 def start_command(update: Update, context: CallbackContext) -> None:
     """Send a message when the command /start is issued."""
-    logging.info('Starting game')
-    update.message.reply_text("Hi\nTo start a game, select game type.")
+    update.message.reply_text("Choose a game to set up.", reply_markup=game_keyboard("setup"))
 
 
 def about_command(update: Update, context: CallbackContext) -> None:
@@ -27,7 +22,7 @@ def about_command(update: Update, context: CallbackContext) -> None:
 
 def list_games_command(update: Update, context: CallbackContext):
     """Display a list of available games."""
-    update.message.reply_text("Games are not implemented yet")
+    start_command(update, context)
 
 
 # Display leaderboard
@@ -38,29 +33,25 @@ def leaderboard_command(update: Update, context: CallbackContext) -> None:
 
 def stop_command(update: Update, context: CallbackContext) -> None:
     """Stop the ongoing game."""
-    update.message.reply_text("Stopping game")
-    test_poll.stop()
+    update.message.reply_text(stop_quiz(context, update.effective_chat.id))
 
 
 def schedule_games_command(update: Update, context: CallbackContext) -> None:
     """Schedules a game."""
-    update.message.reply_text("Scheduling games")
+    update.message.reply_text("Choose a game to schedule.", reply_markup=game_keyboard("later"))
 
 
 def pause_command(update: Update, context: CallbackContext) -> None:
-    """Pause the ongoing game."""
-    test_poll.pause()
+    update.message.reply_text("Telegram quiz polls cannot be paused. Use /stop to end the quiz.")
 
 
 def resume_command(update: Update, context: CallbackContext) -> None:
-    """Resume the paused game."""
-    test_poll.resume()
+    update.message.reply_text("Telegram quiz polls cannot be resumed. Use /start to set up a new quiz.")
 
 
 def menu_command(update: Update, context: CallbackContext) -> None:
     """Shows the main menu."""
-    reply_markup = main_menu_keyboard
-    update.message.reply_text('Select Menu', reply_markup=reply_markup)
+    update.message.reply_text("Choose a game action.", reply_markup=main_menu_keyboard)
 
 
 def help_command(update: Update, context: CallbackContext):
@@ -69,6 +60,7 @@ def help_command(update: Update, context: CallbackContext):
         'About': 'Display information about the bot \nPress',
         'Help': 'display help comands \nPress',
         'Games': 'display a list of available games \nPress',
+        'Menu': 'open the game actions \nPress',
         'Leaderboard': 'display the leaderboard \nPress',
         'Schedule': 'schedules games \nPress',
         'Start': 'Start a game \nPress',
@@ -94,46 +86,6 @@ def oss_bot_text(update: Update, context: CallbackContext):
     update.message.reply_text(f'You said: {text_received}')
 
 
-def menu_actions(update: Update, context: CallbackContext) -> None:
-    """Handle callback queries from the main menu."""
-    print("menu_actions")
-    query = update.callback_query
-    query.answer()
-
-    query.edit_message_text(text='Start Menu', reply_markup=InlineKeyboardMarkup(
-        [[InlineKeyboardButton(text='START', callback_data="/start")],
-         [InlineKeyboardButton(text='back', callback_data="main_menu")], ]
-    ))
-
-
-def sendMarkupAnswer(update: Update, message_text: str, reply_markup: InlineKeyboardMarkup) -> None:
-    query = update.callback_query
-    query.answer()
-    query.edit_message_text(text=message_text, reply_markup=reply_markup)
-
-
-def game_callback(update: Update, context: CallbackContext) -> None:
-    sendMarkupAnswer(update, "Game Menu", game_inline_keyboard)
-
-
-def start_callback(update: Update, context: CallbackContext) -> None:
-    sendMarkupAnswer(update, "Start Menu", start_inline_keyboard)
-
-
-def help_callback(update: Update, context: CallbackContext) -> None:
-    query = update.callback_query
-    query.answer()
-    query.edit_message_text(
-        text=f'How to play this game:\n\n'
-             f'Open this link: https://github.com/osscameroon/tg-gamebot ',
-        reply_markup=back_inline_keyboard
-    )
-
-
-def menu_test(update: Update, context: CallbackContext) -> None:
-    update.message.reply_text(text="Menu Test", reply_markup=start_inline_keyboard)
-
-
 def handler():
     """Entry point for the bot."""
     updater = Updater(BOT_API_KEY, use_context=True)
@@ -151,14 +103,8 @@ def handler():
     dispatcher.add_handler(CommandHandler('help', help_command))
     dispatcher.add_handler(CommandHandler('menu', menu_command))
 
-    # menu test
-    dispatcher.add_handler(CommandHandler('menu_test', menu_test))
-
-    # callback query handlers
-    dispatcher.add_handler(CallbackQueryHandler(menu_actions, pattern='menu_actions'))
-    dispatcher.add_handler(CallbackQueryHandler(game_callback, pattern='game_callback'))
-    dispatcher.add_handler(CallbackQueryHandler(start_callback, pattern='start_callback'))
-    dispatcher.add_handler(CallbackQueryHandler(help_callback, pattern='help_callback'))
+    dispatcher.add_handler(CommandHandler('menu_test', menu_command))
+    dispatcher.add_handler(CallbackQueryHandler(quiz_callback, pattern=QUIZ_CALLBACK))
 
     dispatcher.add_handler(MessageHandler(Filters.text, oss_bot_text))
     dispatcher.add_error_handler(oss_bot_error)

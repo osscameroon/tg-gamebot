@@ -20,7 +20,7 @@ run: install-deps
 .PHONY: test
 test: install-deps
 	@echo "Testing..."
-	$(PYTHON_BIN) -m pytest $(APP_DIR)
+	PYTHONPATH=$(APP_DIR) $(PYTHON_BIN) -m pytest src/tests
 
 .PHONY: lint
 lint:
