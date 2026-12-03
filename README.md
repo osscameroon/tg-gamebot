@@ -161,6 +161,8 @@ See the [open issues](https://github.com/osscameroon/tg-gamebot/issues) for a fu
 <!-- CONTRIBUTING -->
 ## Contributing
 
+See the [contribution guide](CONTRIBUTING.md) for local setup and the required lint and test commands.
+
 Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you mexampleake are **greatly appreciated**.
 
 If you have a suggestion that would make this better, please fork the repo and create a pull request. You can also simply open an issue with the tag "enhancement".
